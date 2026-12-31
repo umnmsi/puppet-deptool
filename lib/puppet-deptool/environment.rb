@@ -92,11 +92,16 @@ module PuppetDeptool
           warn "WARNING: Failed to find r10k config for envlink link #{link['link_name']}"
           next
         end
+        target = File.join(path, link['link_name'])
+        if File.directory?(target) && !File.symlink?(target)
+          info "Using existing directory #{target} instead of creating a symlink"
+          next
+        end
         debug "Processing link #{link['link_name']}"
         link_path = clone_or_update({ 'name' => link['link_name'], 'ssh_url' => link_source['remote'] })
         branch = Util.envlink_branch(link: link, path: link_path, environment: self)
         checkout(branch, path: link_path, clean: true)
-        debug "Creating symlink from #{link_path} to #{File.join(path, link['link_name'])}"
+        debug "Creating symlink from #{link_path} to #{target}"
         FileUtils.symlink(link_path, path, force: true)
       end
     end
